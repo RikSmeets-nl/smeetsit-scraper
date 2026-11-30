@@ -10,6 +10,7 @@ import path from 'node:path';
 import { loadEnv, need } from './lib/env.mjs';
 import { num, parseEuro, validYear } from './lib/contract.mjs';
 import { push } from './lib/push.mjs';
+import { parsePL } from './lib/jortt-map.mjs';
 
 const env = loadEnv(path.join(os.homedir(), '.config/agents/smeetsit-portal/jortt-software.env'), path.join(os.homedir(), '.config/agents/smeetsit-portal/scraper.env'), '.env');
 const DRY = process.argv.includes('--dry');
@@ -17,28 +18,6 @@ need(env, 'JORTT_WEB_EMAIL', 'JORTT_WEB_PASSWORD', ...(DRY ? [] : ['PORTAL_URL',
 const ORG = { name: env.JORTT_ADMINISTRATIE || 'JKC Software B.V.', kw: new RegExp(env.JORTT_ADMINISTRATIE_KW || 'software', 'i') };
 
 const reportURL = (y, slug) => `https://app.jortt.nl/new_reports/list/ll/new_reports/${slug}/pp/page_wrapper/centered/period_date/${y}-12-31/period_cycle/year`;
-
-function parsePL(j) {
-  const rev = j.opbrengsten || [], cost = j.kosten || [];
-  const parents = new Set([...rev, ...cost].map((n) => n.parent_ledger_account_id).filter(Boolean));
-  const leaves = (list) => list.filter((n) => !parents.has(n.ledger_account_id))
-    .map((n) => ({ name: n.name, amount: Math.abs(num(n.total)) })).filter((c) => c.amount !== 0).sort((a, b) => b.amount - a.amount);
-  const tax = (j.winstbelasting || []).reduce((s, n) => (/vennootschapsbelasting/i.test(n.name) ? s + Math.abs(num(n.total)) : s), 0);
-  return {
-    opbrengsten: Math.abs(num(j.total_opbrengsten)),
-    kosten: Math.abs(num(j.total_kosten)),
-    winst: num(j.profit_before_tax ?? j.possible_profit),
-    winstbelasting: tax,
-    winst_na_belasting: num(j.grand_total_profit ?? j.profit_before_tax),
-    revenue: leaves(rev),
-    cost_groups: cost.filter((n) => n.depth === 1).map((n) => ({ name: n.name, amount: Math.abs(num(n.total)) })),
-    cost_leaves: leaves(cost),
-    months: (j.profit_loss_for_graph || []).map((g) => ({
-      month: (g.period?.start_date || '').slice(0, 7),
-      omzet: Math.abs(num(g.total_opbrengsten)), kosten: Math.abs(num(g.total_kosten)), winst: num(g.possible_profit),
-    })).filter((m) => m.month),
-  };
-}
 
 function parseBalance(j) {
   const by = {};
