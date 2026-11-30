@@ -21,14 +21,24 @@ if (!snapshots.length) { console.error('Geen dagstanden gevonden.'); process.exi
 let koersen = {};
 try { koersen = JSON.parse(fs.readFileSync(path.join(os.homedir(), 'finance/rules/beleggen-fondsen.json'), 'utf8')); } catch { /* geen koersbestand */ }
 const body = JSON.stringify({ snapshots, koersen });
-const ts = Math.floor(Date.now() / 1000);
-const rid = crypto.randomBytes(18).toString('base64url');
-const sig = crypto.createHmac('sha256', env.INGEST_SECRET).update(`POST\n/api/beleggen\n${ts}\n${rid}\n${body}`).digest('hex');
-const res = await fetch(`${env.PORTAL_URL.replace(/\/$/, '')}/api/beleggen`, {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Timestamp': String(ts), 'X-Request-Id': rid, 'X-Signature': sig, 'User-Agent': 'smeetsit-scraper' },
-  body,
-});
+// Tot vier pogingen: de Mac heeft na het ontwaken soms nog geen netwerk. Elke poging een nieuwe tijd en request-id.
+let res;
+for (let poging = 1; ; poging++) {
+  const ts = Math.floor(Date.now() / 1000);
+  const rid = crypto.randomBytes(18).toString('base64url');
+  const sig = crypto.createHmac('sha256', env.INGEST_SECRET).update(`POST\n/api/beleggen\n${ts}\n${rid}\n${body}`).digest('hex');
+  try {
+    res = await fetch(`${env.PORTAL_URL.replace(/\/$/, '')}/api/beleggen`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-Timestamp': String(ts), 'X-Request-Id': rid, 'X-Signature': sig, 'User-Agent': 'smeetsit-scraper' },
+      body,
+    });
+    if (res.status < 500 || poging >= 4) break;
+  } catch (e) {
+    if (poging >= 4) { console.error(`${new Date().toISOString()} mislukt na ${poging} pogingen: ${e.cause?.code || e.message}`); process.exit(1); }
+  }
+  await new Promise((r) => setTimeout(r, 20000 * poging));
+}
 const text = await res.text();
 if (!res.ok) { console.error(`Mislukt: HTTP ${res.status} ${text.slice(0, 300)}`); process.exit(1); }
 console.log(`${new Date().toISOString()} verstuurd: ${snapshots.length} dagstanden ->`, text);
