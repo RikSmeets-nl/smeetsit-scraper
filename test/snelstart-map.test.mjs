@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { buildYear, mapInvoice } from '../lib/snelstart-map.mjs';
+import { buildYear, mapInvoice, mapLines } from '../lib/snelstart-map.mjs';
 import { validYear } from '../lib/contract.mjs';
 
 test('cumulatief resultaat wordt per maand en kosten = omzet - resultaat', () => {
@@ -37,4 +37,10 @@ test('toekomstige maanden van lopend jaar tellen niet mee', () => {
 test('factuur: bedrag is incl. btw, excl. omgerekend met 21%', () => {
   const f = mapInvoice({ invoiceNumber: '10031', customerName: ' Klant BV ', invoiceDate: '2026-11-01T00:00:00', total: 60.5, invoiceTotal: 60.5, remainingInvoiceTotal: 60.5, isConcept: false });
   assert.deepEqual(f, { number: '10031', customer: 'Klant BV', customer_code: null, date: '2026-11-01', excl: 50, incl: 60.5, open: 60.5, concept: false });
+});
+
+test('regels van een concept: omschrijving, aantal, prijs en btw; lege regels vallen weg', () => {
+  const order = { invoiceLines: [{ quantity: 12, description: ' Hosting klant.nl ', sellingPrice: 30, vat: { percentage: 21 } }, { quantity: 1, description: '', sellingPrice: 0 }] };
+  assert.deepEqual(mapLines(order), [{ text: 'Hosting klant.nl', qty: 12, price: 30, vat: 21 }]);
+  assert.deepEqual(mapLines(null), []);
 });
