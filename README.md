@@ -17,3 +17,6 @@ node snelstart.mjs --discover   # alleen lokaal: legt API-antwoorden vast in dis
 node snelstart.mjs --dry        # scrapen zonder push -> out/snelstart.json
 node jortt.mjs --dry
 ```
+
+`server.yml` controleert elk kwartier van buitenaf of de portalserver antwoordt; bij een fout mailt GitHub.
+GitHub zet geplande workflows uit na 60 dagen zonder activiteit in deze repo (geldt ook voor `scrape.yml`): zet ze dan weer aan onder Actions.

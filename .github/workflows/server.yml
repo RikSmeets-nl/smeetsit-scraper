@@ -19,7 +19,7 @@ jobs:
           PORTAL_URL: ${{ secrets.PORTAL_URL }}
         run: |
           for poging in 1 2 3; do
-            curl -fsS --max-time 20 -o /dev/null "${PORTAL_URL%/}/healthz" && exit 0
+            [ "$(curl -fsS --max-time 20 "${PORTAL_URL%/}/healthz")" = ok ] && exit 0
             sleep 60
           done
           echo "Server antwoordt niet na drie pogingen." >&2
