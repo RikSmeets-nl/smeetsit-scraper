@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildYear, mapInvoice, mapLines } from '../lib/snelstart-map.mjs';
+import { kort } from '../lib/kort.mjs';
 import { validYear } from '../lib/contract.mjs';
 
 test('cumulatief resultaat wordt per maand en kosten = omzet - resultaat', () => {
@@ -43,4 +44,8 @@ test('regels van een concept: omschrijving, aantal, prijs en btw; lege regels va
   const order = { invoiceLines: [{ quantity: 12, description: ' Hosting klant.nl ', sellingPrice: 30, vat: { percentage: 21 } }, { quantity: 1, description: '', sellingPrice: 0 }] };
   assert.deepEqual(mapLines(order), [{ text: 'Hosting klant.nl', qty: 12, price: 30, vat: 21 }]);
   assert.deepEqual(mapLines(null), []);
+});
+
+test('foutmelding in het logboek bevat geen verzoekheaders', () => {
+  assert.equal(kort(new Error('Timeout 30000ms exceeded.\nCall log:\n  - authorization: Bearer geheim')), 'Timeout 30000ms exceeded.');
 });

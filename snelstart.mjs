@@ -16,6 +16,7 @@ import { loadEnv, need } from './lib/env.mjs';
 import { validYear } from './lib/contract.mjs';
 import { push } from './lib/push.mjs';
 import { MAP, scrapeAll } from './lib/snelstart-map.mjs';
+import { kort } from './lib/kort.mjs';
 
 const env = loadEnv(path.join(os.homedir(), '.config/agents/smeetsit-portal/snelstart.env'), path.join(os.homedir(), '.config/agents/smeetsit-portal/scraper.env'), '.env');
 const DISCOVER = process.argv.includes('--discover');
@@ -111,7 +112,7 @@ try {
     }
   }
 } catch (e) {
-  console.error('FOUT:', e.message);
+  console.error('FOUT:', kort(e));
   await page.screenshot({ path: 'snelstart-fout.png', fullPage: true }).catch(() => {});
   process.exitCode = 1;
 } finally {
