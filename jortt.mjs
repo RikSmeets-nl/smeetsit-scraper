@@ -11,6 +11,7 @@ import { loadEnv, need } from './lib/env.mjs';
 import { num, parseEuro, validYear } from './lib/contract.mjs';
 import { push } from './lib/push.mjs';
 import { parsePL } from './lib/jortt-map.mjs';
+import { kort } from './lib/kort.mjs';
 
 const env = loadEnv(path.join(os.homedir(), '.config/agents/smeetsit-portal/jortt-software.env'), path.join(os.homedir(), '.config/agents/smeetsit-portal/scraper.env'), '.env');
 const DRY = process.argv.includes('--dry');
@@ -115,7 +116,7 @@ try {
     console.log('Ingest:', JSON.stringify(await push(env, 'software', payload)));
   }
 } catch (e) {
-  console.error('FOUT:', e.message);
+  console.error('FOUT:', kort(e));
   await page.screenshot({ path: 'jortt-fout.png' }).catch(() => {});
   process.exitCode = 1;
 } finally {
