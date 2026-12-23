@@ -2,7 +2,10 @@ name: scrape
 
 on:
   schedule:
-    - cron: '30 4 * * *'   # dagelijks 05:30/06:30 NL-tijd
+    # Twee rondes per dag: mislukt er een, dan vangt de andere dat op. GitHub start geplande rondes vaak uren later;
+    # niet op het hele of halve uur, dan is het daar het drukst.
+    - cron: '17 3 * * *'
+    - cron: '43 11 * * *'
   workflow_dispatch:
     inputs:
       target:
